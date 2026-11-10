@@ -46,7 +46,7 @@ fi
 if command -v code >/dev/null && [ -f "$DOTFILES_DIR/extensions.txt" ]; then
     say "Installing VS Code extensions"
     while read -r ext; do
-        [ -n "$ext" ] && code --install-extension "$ext"
+        [ -n "$ext" ] && code --install-extension "$ext" >/dev/null 2>&1
     done < "$DOTFILES_DIR/extensions.txt"
 fi
 
