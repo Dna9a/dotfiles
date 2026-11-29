@@ -3,7 +3,9 @@
 Enhanced Logtime Tracker for 42 School - 120h target, precise hours+minutes
 Fixed session time calculation and improved error handling
 """
+
 import urllib3
+
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 import os
@@ -17,6 +19,7 @@ from pathlib import Path
 from dataclasses import dataclass
 from typing import Optional, Dict, List, Tuple
 
+
 @dataclass
 class Config:
     API_URL = "https://logtime-med.1337.ma/api/get_log"
@@ -24,26 +27,29 @@ class Config:
     REQUEST_TIMEOUT = 15
     MAX_RETRIES = 3
     RETRY_DELAY = 1
-    HEADERS = {'Content-Type': 'application/json', 'User-Agent': 'LogTimeTracker/2.5'}
-    CACHE_FILE = Path.home() / '.logtime_cache.json'
+    HEADERS = {"Content-Type": "application/json", "User-Agent": "LogTimeTracker/2.5"}
+    CACHE_FILE = Path.home() / ".logtime_cache.json"
     CACHE_DURATION = 300  # seconds
+
 
 @dataclass
 class Colors:
-    PURPLE = '\033[95m'
-    GREEN = '\033[92m'
-    YELLOW = '\033[93m'
-    RED = '\033[91m'
-    ORANGE = '\033[38;5;208m'
-    CYAN = '\033[96m'
-    BOLD = '\033[1m'
-    RESET = '\033[0m'
+    PURPLE = "\033[95m"
+    GREEN = "\033[92m"
+    YELLOW = "\033[93m"
+    RED = "\033[91m"
+    ORANGE = "\033[38;5;208m"
+    CYAN = "\033[96m"
+    BOLD = "\033[1m"
+    RESET = "\033[0m"
+
 
 @dataclass
 class CacheEntry:
     data: Dict
     timestamp: float
     key: str
+
 
 class CacheManager:
     def __init__(self, cache_file: Path, duration: int):
@@ -55,11 +61,11 @@ class CacheManager:
         if not self.cache_file.exists():
             return {}
         try:
-            with open(self.cache_file, 'r') as f:
+            with open(self.cache_file, "r") as f:
                 raw = json.load(f)
             cache = {}
             for k, v in raw.items():
-                if time.time() - v['timestamp'] < self.duration:
+                if time.time() - v["timestamp"] < self.duration:
                     cache[k] = CacheEntry(**v)
             return cache
         except Exception as e:
@@ -68,10 +74,12 @@ class CacheManager:
 
     def _save_cache(self):
         try:
-            raw = {k: {'data': v.data, 'timestamp': v.timestamp, 'key': v.key}
-                   for k, v in self.cache.items()}
+            raw = {
+                k: {"data": v.data, "timestamp": v.timestamp, "key": v.key}
+                for k, v in self.cache.items()
+            }
             self.cache_file.parent.mkdir(parents=True, exist_ok=True)
-            with open(self.cache_file, 'w') as f:
+            with open(self.cache_file, "w") as f:
                 json.dump(raw, f)
         except Exception as e:
             print(f"Warning: Could not save cache: {e}", file=sys.stderr)
@@ -91,15 +99,17 @@ class CacheManager:
         if self.cache_file.exists():
             self.cache_file.unlink()
 
+
 class SessionTracker:
     """Track live login sessions - FIXED to use earliest login only"""
+
     def __init__(self):
         self.earliest_login = self._detect_earliest_session()
 
     def _detect_earliest_session(self) -> Optional[datetime]:
         """Get the earliest login time from all active sessions"""
         try:
-            result = subprocess.run(['who'], capture_output=True, text=True, timeout=5)
+            result = subprocess.run(["who"], capture_output=True, text=True, timeout=5)
             sessions = []
             current_year = datetime.now().year
 
@@ -111,8 +121,7 @@ class SessionTracker:
                     try:
                         month, day, time_str = parts[2], int(parts[3]), parts[4]
                         login_date = datetime.strptime(
-                            f"{month} {day} {current_year} {time_str}",
-                            "%b %d %Y %H:%M"
+                            f"{month} {day} {current_year} {time_str}", "%b %d %Y %H:%M"
                         )
                         sessions.append(login_date)
                     except (ValueError, IndexError):
@@ -138,25 +147,32 @@ class SessionTracker:
             return self.earliest_login.strftime("%H:%M")
         return None
 
+
 class LogTimeTracker:
     def __init__(self, username: Optional[str] = None, debug: bool = False):
         self.username = username or self._get_user()
         self.current_user = self._get_user()
-        self.is_self = (self.username == self.current_user)
+        self.is_self = self.username == self.current_user
         self.debug = debug
         self.today = date.today()
         self.config = Config()
         self.colors = Colors()
-        self.cache_manager = CacheManager(self.config.CACHE_FILE, self.config.CACHE_DURATION)
+        self.cache_manager = CacheManager(
+            self.config.CACHE_FILE, self.config.CACHE_DURATION
+        )
         self.session_tracker = SessionTracker() if self.is_self else None
 
     def _get_user(self) -> str:
         methods = [
-            lambda: os.getenv('USER'),
-            lambda: os.getenv('LOGNAME'),
+            lambda: os.getenv("USER"),
+            lambda: os.getenv("LOGNAME"),
             lambda: subprocess.getoutput("whoami").strip(),
             lambda: subprocess.getoutput("id -un").strip(),
-            lambda: subprocess.getoutput("users").split()[0] if subprocess.getoutput("users").split() else None
+            lambda: (
+                subprocess.getoutput("users").split()[0]
+                if subprocess.getoutput("users").split()
+                else None
+            ),
         ]
         for m in methods:
             try:
@@ -192,7 +208,7 @@ class LogTimeTracker:
         payload = {
             "login": self.username,
             "startDate": f"{start}T00:00:00.000Z",
-            "endDate": f"{end}T23:59:59.999Z"
+            "endDate": f"{end}T23:59:59.999Z",
         }
 
         for attempt in range(self.config.MAX_RETRIES):
@@ -202,7 +218,7 @@ class LogTimeTracker:
                     headers=self.config.HEADERS,
                     json=payload,
                     timeout=self.config.REQUEST_TIMEOUT,
-                    verify=False
+                    verify=False,
                 )
                 r.raise_for_status()
                 data = r.json()
@@ -210,8 +226,10 @@ class LogTimeTracker:
                 return data
             except requests.exceptions.RequestException as e:
                 if attempt == self.config.MAX_RETRIES - 1:
-                    print(f"{self.colors.RED}Error: API request failed after {self.config.MAX_RETRIES} attempts{self.colors.RESET}",
-                          file=sys.stderr)
+                    print(
+                        f"{self.colors.RED}Error: API request failed after {self.config.MAX_RETRIES} attempts{self.colors.RESET}",
+                        file=sys.stderr,
+                    )
                     return None
                 time.sleep(self.config.RETRY_DELAY)
         return None
@@ -221,10 +239,10 @@ class LogTimeTracker:
         try:
             if not data:
                 return 0.0
-            members = data.get('hydra:member', [])
+            members = data.get("hydra:member", [])
             if not members:
                 return 0.0
-            hours = float(members[0].get('totalHours', 0))
+            hours = float(members[0].get("totalHours", 0))
             return max(0.0, hours)
         except (KeyError, ValueError, IndexError, TypeError) as e:
             print(f"Warning: Could not extract hours: {e}", file=sys.stderr)
@@ -309,40 +327,68 @@ class LogTimeTracker:
         # Calculate metrics
         days_left, hours_left, minutes_left = self._calculate_days_left()
         hours_remaining = max(0, self.config.TARGET_HOURS - period_hours)
-        total_time_left_hours = (days_left * 24 + hours_left + minutes_left / 60) - session_hours
-        required_daily = hours_remaining / (total_time_left_hours / 24) if total_time_left_hours > 0 else 0
+        total_time_left_hours = (
+            days_left * 24 + hours_left + minutes_left / 60
+        ) - session_hours
+        required_daily = (
+            hours_remaining / (total_time_left_hours / 24)
+            if total_time_left_hours > 0
+            else 0
+        )
 
         # Header
         print(f"\n{self.colors.ORANGE}{self.colors.BOLD}{'='*70}{self.colors.RESET}")
-        print(f"{self.colors.ORANGE}{self.colors.BOLD}🕰️  LOGTIME TRACKER - 42 School 🐪{self.colors.RESET}")
+        print(
+            f"{self.colors.ORANGE}{self.colors.BOLD}🕰️  LOGTIME TRACKER - 42 School 🐪{self.colors.RESET}"
+        )
         print(f"{self.colors.ORANGE}{self.colors.BOLD}{'='*70}{self.colors.RESET}\n")
         print(f"{self.colors.CYAN}User:{self.colors.RESET} {self.username}")
 
         if not self.is_self:
-            print(f"{self.colors.YELLOW}⚠️  Viewing another user's data (session tracking disabled){self.colors.RESET}")
+            print(
+                f"{self.colors.YELLOW}⚠️  Viewing another user's data (session tracking disabled){self.colors.RESET}"
+            )
 
-        print(f"{self.colors.CYAN}Date:{self.colors.RESET} {self.today.strftime('%A, %B %d, %Y')}")
-        print(f"{self.colors.CYAN}Period:{self.colors.RESET} {start.strftime('%b %d')} → {end.strftime('%b %d, %Y')}")
+        print(
+            f"{self.colors.CYAN}Date:{self.colors.RESET} {self.today.strftime('%A, %B %d, %Y')}"
+        )
+        print(
+            f"{self.colors.CYAN}Period:{self.colors.RESET} {start.strftime('%b %d')} → {end.strftime('%b %d, %Y')}"
+        )
 
         if self.session_tracker:
             session_start = self.session_tracker.get_session_start()
             if session_start:
-                print(f"{self.colors.CYAN}Session started:{self.colors.RESET} {session_start}")
+                print(
+                    f"{self.colors.CYAN}Session started:{self.colors.RESET} {session_start}"
+                )
 
         print(f"\n{self.colors.ORANGE}📊 LOGGED HOURS{self.colors.RESET}")
         print(f"{'─'*70}")
-        print(f"Today's logged hours       : {self.colors.BOLD}{self._format_time(today_hours)}{self.colors.RESET}")
+        print(
+            f"Today's logged hours       : {self.colors.BOLD}{self._format_time(today_hours)}{self.colors.RESET}"
+        )
 
         if self.session_tracker:
-            print(f"Current session time       : {self.colors.BOLD}{self._format_time(session_hours)}{self.colors.RESET}")
+            print(
+                f"Current session time       : {self.colors.BOLD}{self._format_time(session_hours)}{self.colors.RESET}"
+            )
 
-        print(f"Total period hours         : {self.colors.BOLD}{self._format_time(period_hours)}{self.colors.RESET}")
+        print(
+            f"Total period hours         : {self.colors.BOLD}{self._format_time(period_hours)}{self.colors.RESET}"
+        )
 
         if self.session_tracker and session_hours > 0:
-            print(f"Projected (with session)   : {self.colors.BOLD}{self._format_time(period_hours + session_hours)}{self.colors.RESET}")
+            print(
+                f"Projected (with session)   : {self.colors.BOLD}{self._format_time(period_hours + session_hours)}{self.colors.RESET}"
+            )
 
-        print(f"Target hours               : {self.colors.BOLD}{self._format_time(self.config.TARGET_HOURS)}{self.colors.RESET}")
-        print(f"Hours remaining            : {self.colors.BOLD}{self._format_time(hours_remaining)}{self.colors.RESET}")
+        print(
+            f"Target hours               : {self.colors.BOLD}{self._format_time(self.config.TARGET_HOURS)}{self.colors.RESET}"
+        )
+        print(
+            f"Hours remaining            : {self.colors.BOLD}{self._format_time(hours_remaining)}{self.colors.RESET}"
+        )
 
         print(f"\n{self.colors.ORANGE}📈 PROGRESS{self.colors.RESET}")
         print(f"{'─'*70}")
@@ -350,8 +396,12 @@ class LogTimeTracker:
 
         print(f"\n{self.colors.ORANGE}⏱️  TIME ANALYSIS{self.colors.RESET}")
         print(f"{'─'*70}")
-        print(f"Time remaining in period   : {self.colors.BOLD}{days_left}d {hours_left}h {minutes_left}m{self.colors.RESET}")
-        print(f"Required daily average     : {self.colors.BOLD}{self._format_time(required_daily)}{self.colors.RESET} per day")
+        print(
+            f"Time remaining in period   : {self.colors.BOLD}{days_left}d {hours_left}h {minutes_left}m{self.colors.RESET}"
+        )
+        print(
+            f"Required daily average     : {self.colors.BOLD}{self._format_time(required_daily)}{self.colors.RESET} per day"
+        )
 
         # Status and recommendations
         print(f"\n{self.colors.ORANGE}💡 STATUS{self.colors.RESET}")
@@ -360,27 +410,41 @@ class LogTimeTracker:
         if total_time_left_hours <= 0:
             print(f"{self.colors.RED}⏰ Period has ended!{self.colors.RESET}")
         elif required_daily <= 0:
-            print(f"{self.colors.GREEN}🎯 Congratulations! Target achieved!{self.colors.RESET}")
+            print(
+                f"{self.colors.GREEN}🎯 Congratulations! Target achieved!{self.colors.RESET}"
+            )
         elif required_daily <= 4:
-            print(f"{self.colors.GREEN}✅ Excellent! You're in great shape: {self._format_time(required_daily)}/day{self.colors.RESET}")
+            print(
+                f"{self.colors.GREEN}✅ Excellent! You're in great shape: {self._format_time(required_daily)}/day{self.colors.RESET}"
+            )
         elif required_daily <= 6:
-            print(f"{self.colors.YELLOW}📈 Good progress! Stay consistent: {self._format_time(required_daily)}/day{self.colors.RESET}")
+            print(
+                f"{self.colors.YELLOW}📈 Good progress! Stay consistent: {self._format_time(required_daily)}/day{self.colors.RESET}"
+            )
         elif required_daily <= 8:
-            print(f"{self.colors.ORANGE}⚡ Attention needed! Increase focus: {self._format_time(required_daily)}/day{self.colors.RESET}")
+            print(
+                f"{self.colors.ORANGE}⚡ Attention needed! Increase focus: {self._format_time(required_daily)}/day{self.colors.RESET}"
+            )
         else:
-            print(f"{self.colors.RED}🔥 CRITICAL! Urgent action required: {self._format_time(required_daily)}/day!{self.colors.RESET}")
+            print(
+                f"{self.colors.RED}🔥 CRITICAL! Urgent action required: {self._format_time(required_daily)}/day!{self.colors.RESET}"
+            )
+
 
 def main():
     import argparse
+
     parser = argparse.ArgumentParser(
-        description='Enhanced Logtime Tracker for 42 School',
+        description="Enhanced Logtime Tracker for 42 School",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog='Example: python logtime_tracker.py username'
+        epilog="Example: python logtime_tracker.py username",
     )
-    parser.add_argument('username', nargs='?', help='Username (default: current user)')
-    parser.add_argument('--clear-cache', action='store_true', help='Clear the cache and exit')
-    parser.add_argument('--debug', action='store_true', help='Show raw API responses')
-    parser.add_argument('--version', action='version', version='Logtime Tracker v2.5')
+    parser.add_argument("username", nargs="?", help="Username (default: current user)")
+    parser.add_argument(
+        "--clear-cache", action="store_true", help="Clear the cache and exit"
+    )
+    parser.add_argument("--debug", action="store_true", help="Show raw API responses")
+    parser.add_argument("--version", action="version", version="Logtime Tracker v2.5")
     args = parser.parse_args()
 
     if args.clear_cache:
@@ -401,6 +465,7 @@ def main():
     except Exception as e:
         print(f"{Colors.RED}Error: {e}{Colors.RESET}", file=sys.stderr)
         sys.exit(1)
+
 
 if __name__ == "__main__":
     main()
