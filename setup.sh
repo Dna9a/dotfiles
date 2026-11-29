@@ -2,7 +2,6 @@
 DOTFILES_REPO="https://github.com/Dna9a/dotfiles.git"
 DOTFILES_DIR="$HOME/.dotfiles"
 GIT_NAME="Dna9a"
-GIT_EMAIL="youssefabied12@gmail.com"
 
 say() { printf "\n\033[1;32m==> %s\033[0m\n" "$1"; }
 
@@ -24,13 +23,12 @@ done
 # 3. Git config
 say "Configuring git"
 git config --global user.name "$GIT_NAME"
-git config --global user.email "$GIT_EMAIL"
 git config --global core.editor vim
 
 # 4. SSH key
 say "Checking SSH key"
 if [ ! -f "$HOME/.ssh/id_ed25519" ]; then
-    ssh-keygen -t ed25519 -C "$GIT_EMAIL" -f "$HOME/.ssh/id_ed25519" -N ""
+    ssh-keygen -t ed25519 -C "$GIT_NAME" -f "$HOME/.ssh/id_ed25519" -N ""
     echo "Add this public key to GitHub:"
     cat "$HOME/.ssh/id_ed25519.pub"
 fi
