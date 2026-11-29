@@ -313,9 +313,9 @@ class LogTimeTracker:
         required_daily = hours_remaining / (total_time_left_hours / 24) if total_time_left_hours > 0 else 0
 
         # Header
-        print(f"\n{self.colors.PURPLE}{self.colors.BOLD}{'='*70}{self.colors.RESET}")
-        print(f"{self.colors.PURPLE}{self.colors.BOLD}🕰️  LOGTIME TRACKER - 42 School{self.colors.RESET}")
-        print(f"{self.colors.PURPLE}{self.colors.BOLD}{'='*70}{self.colors.RESET}\n")
+        print(f"\n{self.colors.ORANGE}{self.colors.BOLD}{'='*70}{self.colors.RESET}")
+        print(f"{self.colors.ORANGE}{self.colors.BOLD}🕰️  LOGTIME TRACKER - 42 School 🐪{self.colors.RESET}")
+        print(f"{self.colors.ORANGE}{self.colors.BOLD}{'='*70}{self.colors.RESET}\n")
         print(f"{self.colors.CYAN}User:{self.colors.RESET} {self.username}")
 
         if not self.is_self:
@@ -329,7 +329,7 @@ class LogTimeTracker:
             if session_start:
                 print(f"{self.colors.CYAN}Session started:{self.colors.RESET} {session_start}")
 
-        print(f"\n{self.colors.BOLD}📊 LOGGED HOURS{self.colors.RESET}")
+        print(f"\n{self.colors.ORANGE}📊 LOGGED HOURS{self.colors.RESET}")
         print(f"{'─'*70}")
         print(f"Today's logged hours       : {self.colors.BOLD}{self._format_time(today_hours)}{self.colors.RESET}")
 
@@ -344,17 +344,17 @@ class LogTimeTracker:
         print(f"Target hours               : {self.colors.BOLD}{self._format_time(self.config.TARGET_HOURS)}{self.colors.RESET}")
         print(f"Hours remaining            : {self.colors.BOLD}{self._format_time(hours_remaining)}{self.colors.RESET}")
 
-        print(f"\n{self.colors.BOLD}📈 PROGRESS{self.colors.RESET}")
+        print(f"\n{self.colors.ORANGE}📈 PROGRESS{self.colors.RESET}")
         print(f"{'─'*70}")
         print(f"{self._progress_bar(period_hours, self.config.TARGET_HOURS)}")
 
-        print(f"\n{self.colors.BOLD}⏱️  TIME ANALYSIS{self.colors.RESET}")
+        print(f"\n{self.colors.ORANGE}⏱️  TIME ANALYSIS{self.colors.RESET}")
         print(f"{'─'*70}")
         print(f"Time remaining in period   : {self.colors.BOLD}{days_left}d {hours_left}h {minutes_left}m{self.colors.RESET}")
         print(f"Required daily average     : {self.colors.BOLD}{self._format_time(required_daily)}{self.colors.RESET} per day")
 
         # Status and recommendations
-        print(f"\n{self.colors.BOLD}💡 STATUS{self.colors.RESET}")
+        print(f"\n{self.colors.ORANGE}💡 STATUS{self.colors.RESET}")
         print(f"{'─'*70}")
 
         if total_time_left_hours <= 0:
